@@ -12,6 +12,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map; 
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -26,7 +28,24 @@ public class AuthController {
     public ResponseEntity<?> getAllUsers() {
         return ResponseEntity.ok(usuarioRepository.findAll());
     }
-
+    private String validarContrasena(String contrasena) {
+        if (contrasena == null || contrasena.length() < 8) {
+            return "La contraseña debe tener al menos 8 caracteres";
+        }
+        if (!contrasena.matches(".*[A-Z].*")) {
+            return "La contraseña debe contener al menos una letra mayúscula";
+        }
+        if (!contrasena.matches(".*[a-z].*")) {
+            return "La contraseña debe contener al menos una letra minúscula";
+        }
+        if (!contrasena.matches(".*\\d.*")) {
+            return "La contraseña debe contener al menos un número";
+        }
+        if (!contrasena.matches(".*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?].*")) {
+            return "La contraseña debe contener al menos un carácter especial (!@#$%^&*...)";
+        }
+        return null;
+    }
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody AuthRequest request) {
         try {
@@ -35,6 +54,10 @@ public class AuthController {
             );
 
             Usuario usuario = usuarioRepository.findByCorreo(request.correo()).orElseThrow();
+
+            if (!usuario.isActivo()) {
+                return ResponseEntity.status(403).body("La cuenta ha sido deshabilitada. Contacte al supervisor.");
+            }
 
             String jwtToken = jwtService.generateToken(usuario, usuario.getRol());
 
@@ -63,7 +86,7 @@ public class AuthController {
 
         usuarioRepository.save(nuevoUsuario);
 
-        return ResponseEntity.ok("Usuario creado exitosamente");
+        return ResponseEntity.ok(Map.of("mensaje", "Usuario creado exitosamente"));
     }
 
     @PutMapping("/recover")
@@ -78,20 +101,20 @@ public class AuthController {
         usuario.setContrasena(passwordEncoder.encode(request.nuevaContrasena()));
         usuarioRepository.save(usuario);
 
-        return ResponseEntity.ok("Contraseña actualizada correctamente");
+        return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada correctamente"));
     }
+
     @DeleteMapping("/delete/{correo}")
     public ResponseEntity<?> deleteUser(@PathVariable String correo) {
-        // Buscamos al usuario en la base de datos
         Usuario usuario = usuarioRepository.findByCorreo(correo).orElse(null);
 
         if (usuario == null) {
             return ResponseEntity.badRequest().body("Usuario no encontrado");
         }
 
-        // Lo eliminamos de MySQL
-        usuarioRepository.delete(usuario);
+        usuario.setActivo(false);
+        usuarioRepository.save(usuario);
 
-        return ResponseEntity.ok("Usuario eliminado correctamente");
+        return ResponseEntity.ok(Map.of("mensaje", "Usuario deshabilitado correctamente"));
     }
 }

@@ -30,6 +30,10 @@ public class Usuario implements UserDetails {
     @Column(nullable = false)
     private String rol;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean activo = true;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + rol));
@@ -51,6 +55,9 @@ public class Usuario implements UserDetails {
     public boolean isAccountNonLocked() { return true; }
     @Override
     public boolean isCredentialsNonExpired() { return true; }
+    
     @Override
-    public boolean isEnabled() { return true; }
+    public boolean isEnabled() { 
+        return activo; 
+    }
 }
