@@ -28,6 +28,7 @@ public class AuthController {
     public ResponseEntity<?> getAllUsers() {
         return ResponseEntity.ok(usuarioRepository.findAll());
     }
+
     private String validarContrasena(String contrasena) {
         if (contrasena == null || contrasena.length() < 8) {
             return "La contraseña debe tener al menos 8 caracteres";
@@ -46,6 +47,7 @@ public class AuthController {
         }
         return null;
     }
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody AuthRequest request) {
         try {
@@ -68,7 +70,6 @@ public class AuthController {
         }
     }
 
-
     public record RegisterRequest(String correo, String contrasena, String rol) {}
     public record RecoverRequest(String correo, String nuevaContrasena) {}
  
@@ -76,6 +77,11 @@ public class AuthController {
     public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
         if (usuarioRepository.findByCorreo(request.correo()).isPresent()) {
             return ResponseEntity.badRequest().body("El correo ya está registrado");
+        }
+
+        String errorContrasena = validarContrasena(request.contrasena());
+        if (errorContrasena != null) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", errorContrasena));
         }
 
         Usuario nuevoUsuario = Usuario.builder()
@@ -96,6 +102,11 @@ public class AuthController {
 
         if (usuario == null) {
             return ResponseEntity.badRequest().body("Correo no encontrado");
+        }
+
+        String errorContrasena = validarContrasena(request.nuevaContrasena());
+        if (errorContrasena != null) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", errorContrasena));
         }
 
         usuario.setContrasena(passwordEncoder.encode(request.nuevaContrasena()));
