@@ -1,0 +1,15 @@
+services:
+  auth-service:
+    build: .
+    container_name: auth-service
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      DB_URL: "jdbc:mysql://host.docker.internal:3306/rincon_sur_auth?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      DB_USER: "${DB_USER:-root}"
+      DB_PASSWORD: "${DB_PASSWORD:-}"
+      JWT_SECRET: "${JWT_SECRET:?Falta configurar JWT_SECRET}"
+      EUREKA_URL: "http://host.docker.internal:8761/eureka/"
+      AUTH_HOST: "host.docker.internal"
+      SPRING_PROFILES_ACTIVE: "demo"
+    restart: unless-stopped

@@ -1,31 +1,48 @@
 package cl.rinconsur.registros.service;
 
 import cl.rinconsur.registros.model.Registro;
+import cl.rinconsur.registros.model.Turno;
 import cl.rinconsur.registros.repository.RegistroRepository;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Locale;
 
 @Service
 public class RegistroService {
 
     private final RegistroRepository repository;
+    private final TurnoService turnoService;
 
-    public RegistroService(RegistroRepository repository) {
+    private static final ZoneId ZONA = ZoneId.of("America/Santiago");
+
+    public RegistroService(
+            RegistroRepository repository,
+            TurnoService turnoService) {
         this.repository = repository;
+        this.turnoService = turnoService;
     }
 
+    @Transactional
     public Registro guardarRegistro(Registro registro) {
 
-        ZoneId zona = ZoneId.of("America/Santiago");
+        String correo = registro.getObservador()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        Turno turno = turnoService.obtenerTurnoActual(correo);
+
+        LocalDateTime ahora = LocalDateTime.now(ZONA);
 
         registro.setId(null);
-        registro.setFecha(LocalDate.now(zona));
-        registro.setHora(LocalTime.now(zona).withNano(0));
+        registro.setObservador(correo);
+        registro.setAcceso(turno.getAcceso());
+        registro.setFecha(ahora.toLocalDate());
+        registro.setHora(ahora.toLocalTime().withNano(0));
 
         return repository.save(registro);
     }
@@ -39,7 +56,9 @@ public class RegistroService {
     }
 
     public List<Registro> buscarPorObservador(String observador) {
-        return repository.findByObservador(observador);
+        return repository.findByObservador(
+                observador.trim().toLowerCase(Locale.ROOT)
+        );
     }
 
     public List<Registro> buscarPorFecha(LocalDate fecha) {
@@ -55,7 +74,7 @@ public class RegistroService {
             LocalDate fecha) {
 
         return repository.findByObservadorAndFecha(
-                observador,
+                observador.trim().toLowerCase(Locale.ROOT),
                 fecha
         );
     }

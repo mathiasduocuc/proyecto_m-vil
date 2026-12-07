@@ -5,7 +5,9 @@ import cl.security.token.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import cl.security.token.service.RecuperacionContrasenaService;
 
 @Configuration
 @RequiredArgsConstructor
@@ -13,28 +15,63 @@ public class DataInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RecuperacionContrasenaService recuperacionService;
+
+    @Value("${app.supervisor.password:}")
+    private String claveSupervisor;
+
+    @Value("${app.observador.password:}")
+    private String claveObservador;
 
     @Override
-    public void run(String... args) throws Exception {
-        if (usuarioRepository.count() == 0) {
-            // Creamos al Supervisor
-            Usuario supervisor = Usuario.builder()
-                    .correo("supervisor@rinconsur.cl")
-                    .contrasena(passwordEncoder.encode("1234")) // Se encripta la contraseña
-                    .rol("SUPERVISOR")
-                    .build();
+    public void run(String... args) {
+        crearUsuario(
+            "supervisor@rinconsur.cl",
+            "Supervisor",
+            "SUPERVISOR",
+            claveSupervisor
+        );
 
-            // Creamos al Observador
-            Usuario observador = Usuario.builder()
-                    .correo("observador@rinconsur.cl")
-                    .contrasena(passwordEncoder.encode("1234"))
-                    .rol("OBSERVADOR")
-                    .build();
+        crearUsuario(
+            "observador@rinconsur.cl",
+            "Observador",
+            "OBSERVADOR",
+            claveObservador
+        );
+    }
 
-            usuarioRepository.save(supervisor);
-            usuarioRepository.save(observador);
-            
-            System.out.println("¡Datos de prueba insertados en la Base de Datos!");
+    private void crearUsuario(
+        String correo,
+        String nombre,
+        String rol,
+        String contrasena
+    ) {
+        if (usuarioRepository.existsByCorreo(correo)) {
+            return;
         }
+
+        if (contrasena == null || contrasena.isBlank()) {
+            return;
+        }
+
+        if (!recuperacionService.validarContrasena(contrasena)) {
+            throw new IllegalStateException(
+                "La contrasena inicial no cumple las reglas de seguridad"
+            );
+        }
+
+        Usuario usuario = Usuario.builder()
+            .nombres(nombre)
+            .apellidos("Rincon Sur")
+            .correo(correo)
+            .contrasena(passwordEncoder.encode(contrasena))
+            .rol(rol)
+            .activo(true)
+            .cambioContrasenaPendiente(true)
+            .build();
+
+        usuarioRepository.save(usuario);
+
+        System.out.println("Usuario inicial creado: " + correo);
     }
 }
