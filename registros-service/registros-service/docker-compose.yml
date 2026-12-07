@@ -26,6 +26,7 @@ services:
       DB_PASSWORD: registros123
       JWT_SECRET: ${JWT_SECRET:?Falta configurar JWT_SECRET}
       EUREKA_URL: http://host.docker.internal:8761/eureka/
+      AUTH_URL: http://host.docker.internal:8082
     depends_on:
       mysql-registros:
         condition: service_healthy

@@ -33,11 +33,16 @@ public class SecurityConfig {
                 ))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs",
+                    "/v3/api-docs/**"
+                ).permitAll()
+                .requestMatchers(
                     HttpMethod.GET,
                     "/api/estadisticas",
                     "/api/estadisticas/**"
-                )
-                .hasRole("SUPERVISOR")
+                ).hasRole("SUPERVISOR")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt

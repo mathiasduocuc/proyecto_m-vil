@@ -32,11 +32,51 @@ public class SecurityConfig {
                 .sessionCreationPolicy(
                     SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+
+                .requestMatchers(
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs",
+                    "/v3/api-docs/**"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/turnos"
+                ).hasRole("SUPERVISOR")
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/turnos"
+                ).hasRole("SUPERVISOR")
+
+                .requestMatchers(
+                    HttpMethod.PUT,
+                    "/api/turnos/*/deshabilitar"
+                ).hasRole("SUPERVISOR")
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/turnos/mis-turnos",
+                    "/api/turnos/actual"
+                ).hasRole("OBSERVADOR")
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/registros"
+                ).hasRole("OBSERVADOR")
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/registros/mis-registros"
+                ).hasRole("OBSERVADOR")
+
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/registros",
                     "/api/registros/**"
                 ).hasRole("SUPERVISOR")
+
                 .anyRequest().denyAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

@@ -5,10 +5,12 @@ import cl.security.token.service.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -30,10 +33,46 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .anyRequest().authenticated()
+                .requestMatchers(HttpMethod.POST,
+                    "/api/auth/login",
+                    "/api/auth/solicitar-codigo"
+                ).permitAll()
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/auth/restablecer-contrasena"
+                ).permitAll()
+                .requestMatchers(
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/auth/perfil"
+                ).hasAnyRole("SUPERVISOR", "OBSERVADOR")
+                .requestMatchers(HttpMethod.GET,
+                    "/api/auth/users"
+                ).hasRole("SUPERVISOR")
+                .requestMatchers(HttpMethod.POST,
+                    "/api/auth/crear-usuario"
+                ).hasRole("SUPERVISOR")
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/auth/usuarios/**"
+                ).hasRole("SUPERVISOR")
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/auth/cambiar-contrasena"
+                ).authenticated()
+                .anyRequest().denyAll()
             )
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint((request, response, error) ->
+                    response.sendError(401, "No autenticado")
+                )
+                .accessDeniedHandler((request, response, error) ->
+                    response.sendError(403, "Acceso denegado")
+                )
+            )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
@@ -43,9 +82,7 @@ public class SecurityConfig {
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
-        
         authProvider.setPasswordEncoder(passwordEncoder());
-        
         return authProvider;
     }
 

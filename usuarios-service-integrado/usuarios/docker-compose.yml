@@ -1,5 +1,4 @@
 services:
-
   mysql-usuarios:
     image: mysql:8.4
     container_name: mysql-usuarios
@@ -32,6 +31,7 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET:?Falta configurar JWT_SECRET}
       EUREKA_URL: http://host.docker.internal:8761/eureka/
+      AUTH_URL: http://host.docker.internal:8082
       USUARIOS_HOST: host.docker.internal
       DB_URL: jdbc:mysql://mysql-usuarios:3306/usuarios_db
       DB_USER: rinconsur
